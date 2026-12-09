@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titidu2505 | Mur des légendes</title>
+    <meta name="description" content="Le mur des légendes : merci à ceux qui soutiennent les lives de Titidu2505.">
+    <link rel="stylesheet" href="css/site.css">
+    <style>
+        .legende {
+            position: relative;
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+            overflow: hidden;
+        }
+        .legende.top { border-color: rgba(254, 44, 85, 0.45); box-shadow: 0 0 24px rgba(254, 44, 85, 0.12); }
+        .legende .rang {
+            flex: 0 0 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.1rem;
+            background: #0a0a0a;
+            border: 1px solid #2c2c2e;
+        }
+        .legende.top .rang {
+            background: linear-gradient(135deg, var(--tiktok-cyan), var(--tiktok-pink));
+            border: none;
+            color: #000;
+        }
+        .legende .infos { flex: 1; min-width: 0; }
+        .legende .pseudo { font-size: 1.1rem; font-weight: 700; }
+        .legende .cadeau { color: var(--tiktok-cyan); font-weight: 600; font-size: 0.9rem; margin-top: 0.15rem; }
+        .legende .message { color: #c7c7cc; font-size: 0.92rem; margin-top: 0.55rem; line-height: 1.45; word-wrap: break-word; }
+        .legende .date { color: var(--muted-2); font-size: 0.78rem; margin-top: 0.5rem; }
+        .etoiles {
+            position: absolute;
+            right: -10px;
+            top: -10px;
+            font-size: 3.5rem;
+            opacity: 0.08;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="page etroite">
+        <div class="entete">
+            <h1>🌹 Mur des <span class="degrade">légendes</span></h1>
+            <p>Ceux qui ont marqué les lives. Merci du fond du cœur, vous êtes la base de la commu 💙</p>
+        </div>
+
+        <div class="liste" id="liste">
+            <div class="vide">Chargement…</div>
+        </div>
+
+        <a href="./" class="retour">← Retour au profil</a>
+    </div>
+
+    <script src="js/commun.js"></script>
+    <script>
+        (async function () {
+            const liste = document.getElementById('liste');
+            const { el } = Titi;
+            let legendes;
+            try {
+                legendes = await Titi.api('/api/legendes');
+            } catch (err) {
+                liste.replaceChildren(el('div', { class: 'vide', text: 'Impossible de charger le mur pour le moment.' }));
+                return;
+            }
+            if (legendes.length === 0) {
+                liste.replaceChildren(el('div', { class: 'vide', text: 'Le mur attend sa première légende… ce sera peut-être toi 👀' }));
+                return;
+            }
+            liste.replaceChildren(...legendes.map((l, i) => {
+                const date = l.date_don
+                    ? new Date(`${l.date_don}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+                    : null;
+                return el('div', { class: `carte legende${i < 3 ? ' top' : ''}` },
+                    el('div', { class: 'etoiles', 'aria-hidden': 'true', text: '✦' }),
+                    el('div', { class: 'rang', text: i + 1 }),
+                    el('div', { class: 'infos' },
+                        el('div', { class: 'pseudo', text: l.pseudo }),
+                        l.cadeau ? el('div', { class: 'cadeau', text: `🎁 ${l.cadeau}` }) : null,
+                        l.message ? el('div', { class: 'message', text: l.message }) : null,
+                        date ? el('div', { class: 'date', text: date }) : null,
+                    ),
+                );
+            }));
+        })();
+    </script>
+</body>
+</html>

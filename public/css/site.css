@@ -1,0 +1,106 @@
+/* Style commun des pages du site (même look que la page d'accueil). */
+:root {
+    --bg-color: #000000;
+    --card-bg: #121212;
+    --btn-bg: #151517;
+    --btn-border: #222224;
+    --border: #1c1c1e;
+    --text-color: #ffffff;
+    --muted: #8e8e93;
+    --muted-2: #636366;
+    --tiktok-cyan: #00f2fe;
+    --tiktok-pink: #fe2c55;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    min-height: 100vh;
+    padding: 2.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.page { width: 100%; max-width: 720px; }
+.page.etroite { max-width: 480px; }
+
+.entete { text-align: center; margin-bottom: 2rem; }
+.entete h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.4rem; }
+.entete p { color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+
+.degrade {
+    background: linear-gradient(90deg, var(--tiktok-cyan), var(--tiktok-pink));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.carte {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.2rem 1.3rem;
+}
+
+.liste { display: flex; flex-direction: column; gap: 0.9rem; }
+
+.vide {
+    text-align: center;
+    color: var(--muted-2);
+    padding: 2rem 1rem;
+    border: 1px dashed #2c2c2e;
+    border-radius: 16px;
+}
+
+.retour {
+    display: block;
+    text-align: center;
+    margin-top: 2.5rem;
+    color: #71717a;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+.retour:hover { color: #fff; }
+
+.bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: #fff;
+    text-decoration: none;
+    padding: 0.9rem 1.3rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.bouton:hover { transform: scale(1.015); background-color: #1c1c1e; border-color: #3a3a3c; }
+.bouton.rose:hover { background: var(--tiktok-pink); border-color: var(--tiktok-pink); box-shadow: 0 0 15px var(--tiktok-pink); }
+
+.badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid #2c2c2e;
+    color: var(--muted);
+}
+.badge.tiktok { color: var(--tiktok-cyan); border-color: rgba(0, 242, 254, 0.35); }
+.badge.youtube { color: #ff4d4d; border-color: rgba(255, 77, 77, 0.35); }
+.badge.live { color: #fff; background: var(--tiktok-pink); border-color: var(--tiktok-pink); }
+
+footer { margin-top: auto; padding-top: 3rem; font-size: 0.75rem; color: #2c2c2e; text-align: center; }
+
+@media (max-width: 480px) {
+    body { padding: 2rem 0.8rem; }
+    .entete h1 { font-size: 1.5rem; }
+}

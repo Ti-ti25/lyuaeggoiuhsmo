@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titidu2505 | Kit média</title>
+    <meta name="description" content="Kit média de Titidu2505, streamer Fortnite sur TikTok et YouTube : chiffres, contenu, audience et offres de partenariat.">
+    <link rel="stylesheet" href="css/site.css">
+    <style>
+        .kit { width: 100%; max-width: 820px; }
+        .hero {
+            display: flex;
+            gap: 1.6rem;
+            align-items: center;
+            padding: 1.8rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::after {
+            content: "";
+            position: absolute;
+            right: -120px;
+            top: -120px;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(254, 44, 85, 0.22), transparent 70%);
+            pointer-events: none;
+        }
+        .hero .avatar {
+            flex: 0 0 120px;
+            height: 120px;
+            border-radius: 50%;
+            padding: 3px;
+            background: linear-gradient(135deg, var(--tiktok-cyan), var(--tiktok-pink));
+        }
+        .hero .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #000; display: block; }
+        .hero .surtitre { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tiktok-cyan); font-weight: 700; }
+        .hero h1 { font-size: 2.2rem; margin: 0.2rem 0 0.5rem; }
+        .hero p { color: #c7c7cc; line-height: 1.5; font-size: 0.98rem; }
+        .hero .reseaux { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.9rem; }
+
+        .section { margin-top: 1.6rem; }
+        .section h2 {
+            font-size: 0.8rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 0.8rem;
+        }
+        .chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.9rem; }
+        .chiffre { text-align: center; padding: 1.3rem 0.8rem; }
+        .chiffre .valeur { font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .chiffre .label { color: var(--muted-2); font-size: 0.8rem; margin-top: 0.3rem; }
+        .chiffres-note { color: var(--muted-2); font-size: 0.75rem; margin-top: 0.6rem; text-align: right; }
+
+        .deux-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+        .bloc-texte h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+        .bloc-texte p { color: #c7c7cc; line-height: 1.55; font-size: 0.93rem; white-space: pre-line; }
+
+        .offres { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.9rem; }
+        .offre { border-top: 3px solid var(--tiktok-pink); }
+        .offre:nth-child(3n+2) { border-top-color: var(--tiktok-cyan); }
+        .offre:nth-child(3n+3) { border-top-color: #b46cff; }
+        .offre h3 { font-size: 1rem; margin-bottom: 0.45rem; }
+        .offre p { color: #c7c7cc; font-size: 0.9rem; line-height: 1.5; }
+        .tarifs { color: var(--muted); font-size: 0.85rem; margin-top: 0.8rem; }
+
+        .contact {
+            margin-top: 1.6rem;
+            text-align: center;
+            padding: 1.8rem 1.2rem;
+            background: linear-gradient(135deg, rgba(0, 242, 254, 0.08), rgba(254, 44, 85, 0.12));
+            border: 1px solid #2c2c2e;
+            border-radius: 16px;
+        }
+        .contact h2 { font-size: 1.35rem; margin-bottom: 0.4rem; }
+        .contact p { color: #c7c7cc; margin-bottom: 1.1rem; font-size: 0.95rem; }
+        .actions { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; }
+
+        @media (max-width: 640px) {
+            .hero { flex-direction: column; text-align: center; padding: 1.5rem 1.1rem; }
+            .hero .reseaux { justify-content: center; }
+            .hero h1 { font-size: 1.8rem; }
+            .chiffres { grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; }
+            .chiffre { padding: 1rem 0.3rem; }
+            .chiffre .valeur { font-size: 1.3rem; }
+            .deux-colonnes { grid-template-columns: 1fr; }
+        }
+
+        /* Version imprimable / PDF : on garde le design sombre, on cache les boutons. */
+        @media print {
+            @page { size: A4; margin: 12mm; }
+            html, body { background: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body { padding: 0; }
+            .pas-imprimer { display: none !important; }
+            .carte, .contact, .chiffre, .offre { break-inside: avoid; }
+            .kit { max-width: none; }
+            .hero h1 { font-size: 1.9rem; }
+            .section { margin-top: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="kit">
+        <div class="carte hero">
+            <div class="avatar"><img src="voila.png" alt="Titidu2505"></div>
+            <div>
+                <div class="surtitre">Kit média · Créateur gaming</div>
+                <h1>Titidu<span class="degrade">2505</span></h1>
+                <p id="accroche"></p>
+                <div class="reseaux">
+                    <span class="badge tiktok">TikTok · @titidu25050</span>
+                    <span class="badge youtube">YouTube · Titidu2505</span>
+                    <span class="badge">Fortnite</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Les chiffres</h2>
+            <div class="chiffres">
+                <div class="carte chiffre"><div class="valeur" id="c-abonnes">—</div><div class="label">Abonnés TikTok</div></div>
+                <div class="carte chiffre"><div class="valeur" id="c-jaime">—</div><div class="label">J'aime</div></div>
+                <div class="carte chiffre"><div class="valeur" id="c-theme">—</div><div class="label">Thème</div></div>
+            </div>
+            <div class="chiffres-note" id="date-chiffres"></div>
+        </div>
+
+        <div class="section deux-colonnes">
+            <div class="carte bloc-texte"><h3>🎮 Mon contenu</h3><p id="contenu"></p></div>
+            <div class="carte bloc-texte"><h3>👥 Ma communauté</h3><p id="audience"></p></div>
+        </div>
+
+        <div class="section">
+            <h2>Travailler ensemble</h2>
+            <div class="offres" id="offres"></div>
+            <p class="tarifs" id="tarifs"></p>
+        </div>
+
+        <div class="contact">
+            <h2>Une idée de partenariat ?</h2>
+            <p>Écris-moi, je réponds à toutes les demandes sérieuses.</p>
+            <div class="actions">
+                <a class="bouton rose" href="contact.html">📬 Me contacter</a>
+                <button class="bouton pas-imprimer" type="button" onclick="window.print()">🖨️ Télécharger en PDF</button>
+            </div>
+        </div>
+
+        <a href="./" class="retour pas-imprimer">← Retour au profil</a>
+    </div>
+
+    <script src="js/commun.js"></script>
+    <script>
+        (async function () {
+            const { el } = Titi;
+            let kit;
+            try {
+                kit = await Titi.api('/api/kitmedia');
+            } catch (err) {
+                document.getElementById('accroche').textContent = 'Streamer Fortnite en live sur TikTok et YouTube.';
+                return;
+            }
+            document.getElementById('accroche').textContent = kit.accroche;
+            document.getElementById('contenu').textContent = kit.contenu;
+            document.getElementById('audience').textContent = kit.audience;
+            document.getElementById('tarifs').textContent = kit.tarifs || '';
+
+            const s = kit.stats || {};
+            document.getElementById('c-abonnes').textContent = s.likes || '—';
+            document.getElementById('c-jaime').textContent = s.domaine || '—';
+            document.getElementById('c-theme').textContent = s.followers || '—';
+            document.getElementById('date-chiffres').textContent =
+                `Chiffres au ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+
+            const offres = document.getElementById('offres');
+            offres.replaceChildren(...(kit.offres || []).map((o) =>
+                el('div', { class: 'carte offre' }, el('h3', { text: o.titre }), el('p', { text: o.description }))));
+        })();
+    </script>
+</body>
+</html>
