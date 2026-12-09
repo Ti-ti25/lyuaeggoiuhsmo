@@ -47,6 +47,10 @@ const REGLAGES_PAR_DEFAUT = {
         ],
         tarifs: 'Tarifs sur demande, selon le projet.',
     },
+    // Ajout automatique des gros donateurs sur le mur pendant les lives.
+    legendes_auto: {
+        actif: true,
+    },
 };
 
 // Crée / met à jour les tables. Peut être relancé autant de fois qu'on veut
@@ -89,6 +93,23 @@ async function migrer(pool) {
         await client.query(`ALTER TABLE legendes ADD COLUMN IF NOT EXISTS message TEXT NOT NULL DEFAULT ''`);
         await client.query(`ALTER TABLE legendes ADD COLUMN IF NOT EXISTS date_don DATE`);
         await client.query(`ALTER TABLE legendes ADD COLUMN IF NOT EXISTS ordre INTEGER NOT NULL DEFAULT 0`);
+        // Liaison avec les alertes cadeaux (ajout automatique pendant les lives) :
+        // - source : 'manuel' (écrite dans l'admin) ou 'auto' (créée pendant un live) ;
+        // - tiktok_id : pseudo TikTok (uniqueId, en minuscules) du donateur, une seule carte par donateur ;
+        // - total_diamants : cumul des grosses alertes reçues ; meilleur_diamants : valeur de son plus gros cadeau.
+        await client.query(`ALTER TABLE legendes ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'manuel'`);
+        await client.query(`ALTER TABLE legendes ADD COLUMN IF NOT EXISTS tiktok_id TEXT`);
+        await client.query(`ALTER TABLE legendes ADD COLUMN IF NOT EXISTS total_diamants INTEGER`);
+        await client.query(`ALTER TABLE legendes ADD COLUMN IF NOT EXISTS meilleur_diamants INTEGER`);
+        await client.query(`CREATE UNIQUE INDEX IF NOT EXISTS legendes_tiktok_id_unique ON legendes (tiktok_id) WHERE tiktok_id IS NOT NULL`);
+
+        // Alertes déjà reçues (évite de compter deux fois la même si elle est renvoyée).
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS legendes_evenements (
+                event_id TEXT PRIMARY KEY,
+                recu_le TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+        `);
 
         await client.query(`
             CREATE TABLE IF NOT EXISTS lives (

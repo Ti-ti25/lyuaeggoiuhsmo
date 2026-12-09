@@ -45,7 +45,7 @@ test.before(async () => {
         return;
     }
     // On repart d'une base "comme sur Render aujourd'hui" : seulement l'ancienne table stats.
-    await pool.query('DROP TABLE IF EXISTS stats, stats_historique, legendes, lives, clips, reglages CASCADE');
+    await pool.query('DROP TABLE IF EXISTS stats, stats_historique, legendes, legendes_evenements, lives, clips, reglages CASCADE');
     await pool.query(`
         CREATE TABLE stats (
             id INTEGER PRIMARY KEY DEFAULT 1,
@@ -153,7 +153,7 @@ siBase('jeton : absent, faux ou expiré = refusé', async () => {
         ['POST', '/api/lives'], ['PUT', '/api/lives/1'], ['DELETE', '/api/lives/1'],
         ['POST', '/api/clips'], ['PUT', '/api/clips/1'], ['DELETE', '/api/clips/1'], ['POST', '/api/clips/ordre'],
         ['PUT', '/api/reglages/overlay'], ['GET', '/api/reglages/overlay'], ['PUT', '/api/reglages/kitmedia'],
-        ['GET', '/api/stats/historique'],
+        ['GET', '/api/stats/historique'], ['GET', '/api/reglages/legendes-auto'], ['PUT', '/api/reglages/legendes-auto'],
     ]) {
         assert.equal((await appel(methode, chemin, methode === "GET" ? {} : { corps: {} })).statut, 401, `${methode} ${chemin}`);
     }

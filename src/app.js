@@ -1,8 +1,9 @@
 const express = require('express');
 const path = require('path');
-const { Auth } = require('./auth');
+const { Auth, egalEnTempsConstant } = require('./auth');
 const { REGLAGES_PAR_DEFAUT } = require('./db');
 const { lireNombre, texte, entier, idYoutube, fusionner, ErreurValidation } = require('./outils');
+const { LimiteDebit } = require('./limite');
 
 const DOSSIER_PUBLIC = path.join(__dirname, '..', 'public');
 const PLATEFORMES = ['TikTok', 'YouTube'];
@@ -12,10 +13,21 @@ const DUREE_AFFICHAGE_LIVE = '3 hours';
 // Enveloppe les routes async pour que les erreurs arrivent au gestionnaire d'erreurs.
 const route = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-function creerApp({ pool, motDePasse = process.env.ADMIN_PASSWORD, secret = process.env.ADMIN_SECRET, maintenant } = {}) {
+function creerApp({
+    pool,
+    motDePasse = process.env.ADMIN_PASSWORD,
+    secret = process.env.ADMIN_SECRET,
+    liaisonSecret = process.env.LIAISON_SECRET,
+    maintenant = Date.now,
+} = {}) {
     const app = express();
     const auth = new Auth({ motDePasse, secret, maintenant });
     const admin = auth.exigerAdmin();
+    const secretLiaison = String(liaisonSecret || '').trim();
+    // Liaison alertes-cadeaux : 120 envois par minute et par IP au maximum,
+    // et 10 secrets faux par IP toutes les 15 min avant blocage.
+    const limiteLiaison = new LimiteDebit({ max: 120, fenetreMs: 60 * 1000, maintenant });
+    const echecsLiaison = new LimiteDebit({ max: 10, fenetreMs: 15 * 60 * 1000, maintenant });
 
     app.set('trust proxy', 1); // Render passe par un proxy : nécessaire pour avoir la vraie IP.
     app.disable('x-powered-by');
@@ -121,10 +133,171 @@ function creerApp({ pool, motDePasse = process.env.ADMIN_PASSWORD, secret = proc
 
     app.get('/api/legendes', route(async (req, res) => {
         const { rows } = await pool.query(
-            `SELECT id, pseudo, cadeau, message, to_char(date_don, 'YYYY-MM-DD') AS date_don, ordre
+            `SELECT id, pseudo, cadeau, message, to_char(date_don, 'YYYY-MM-DD') AS date_don, ordre,
+                    source, tiktok_id, total_diamants
              FROM legendes ORDER BY ordre ASC, id ASC`,
         );
         res.json(rows);
+    }));
+
+    // ---------- Mur des légendes : ajout automatique pendant les lives ----------
+    // Appelé par alertes-cadeaux (PC de Titidu) quand une alerte atteint le seuil de diamants.
+    // Voir la section « Relier tes outils » du README.
+    function lireAlerteAuto(body) {
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ErreurValidation('Corps JSON attendu (objet).');
+        const chaine = (v, nom, max, obligatoire = true) => {
+            if (v === undefined || v === null || v === '') {
+                if (obligatoire) throw new ErreurValidation(`Le champ « ${nom} » est obligatoire.`);
+                return '';
+            }
+            if (typeof v !== 'string') throw new ErreurValidation(`Le champ « ${nom} » doit être un texte.`);
+            return texte(v, { nom, max, obligatoire });
+        };
+        const nombreEntier = (v, nom, min, max) => {
+            if (typeof v !== 'number') throw new ErreurValidation(`Le champ « ${nom} » doit être un nombre.`);
+            return entier(v, { nom, min, max });
+        };
+        const eventId = chaine(body.eventId, 'eventId', 200);
+        const pseudo = chaine(body.pseudo, 'pseudo', 100);
+        if (/\s/.test(pseudo)) throw new ErreurValidation('Le champ « pseudo » ne doit pas contenir d’espace.');
+        const nomAffiche = chaine(body.nomAffiche, 'nomAffiche', 100, false);
+        const cadeau = chaine(body.cadeau, 'cadeau', 80);
+        const nombre = nombreEntier(body.nombre, 'nombre', 1, 1000000);
+        const diamants = nombreEntier(body.diamants, 'diamants', 0, 1000000000);
+        const dateTexte = chaine(body.date, 'date', 40);
+        const date = new Date(dateTexte);
+        if (Number.isNaN(date.getTime())) throw new ErreurValidation('Le champ « date » doit être une date ISO 8601.');
+        return {
+            eventId,
+            tiktokId: pseudo.toLowerCase(),
+            // Le mur affiche au plus 60 caractères pour un pseudo.
+            nom: (nomAffiche || pseudo).slice(0, 60),
+            pseudo,
+            cadeau,
+            nombre,
+            diamants,
+            // Valeur d'un seul exemplaire du cadeau : sert à garder « son plus gros cadeau ».
+            valeurUnitaire: Math.round(diamants / nombre),
+            date: date.toISOString(),
+        };
+    }
+
+    async function enregistrerAlerteAuto(a) {
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN');
+            // Un seul traitement à la fois : deux alertes du même donateur ne créent jamais deux cartes.
+            await client.query('SELECT pg_advisory_xact_lock(250526)');
+
+            const nouvel = await client.query(
+                'INSERT INTO legendes_evenements (event_id) VALUES ($1) ON CONFLICT (event_id) DO NOTHING RETURNING event_id',
+                [a.eventId],
+            );
+            if (nouvel.rowCount === 0) {
+                await client.query('ROLLBACK');
+                return 'deja_recu';
+            }
+            // Ménage : on oublie les alertes de plus de 90 jours.
+            await client.query(`DELETE FROM legendes_evenements WHERE recu_le < now() - interval '90 days'`);
+
+            // 1. Carte déjà reliée à ce compte TikTok ?
+            let { rows } = await client.query('SELECT id, source, meilleur_diamants FROM legendes WHERE tiktok_id = $1', [a.tiktokId]);
+            let carte = rows[0];
+            // 2. Sinon, carte écrite à la main avec le même nom (ex : Jean-Guy) : on la relie.
+            if (!carte) {
+                ({ rows } = await client.query(
+                    `SELECT id, source, meilleur_diamants FROM legendes
+                     WHERE tiktok_id IS NULL AND (lower(pseudo) = lower($1) OR lower(pseudo) = lower($2))
+                     ORDER BY ordre ASC, id ASC LIMIT 1`,
+                    [a.nom, a.pseudo],
+                ));
+                carte = rows[0];
+                if (carte) await client.query('UPDATE legendes SET tiktok_id = $1 WHERE id = $2', [a.tiktokId, carte.id]);
+            }
+
+            let action;
+            if (carte) {
+                const plusGros = carte.meilleur_diamants === null || a.valeurUnitaire > carte.meilleur_diamants;
+                if (carte.source === 'auto') {
+                    // Carte créée pendant un live : on garde son plus gros cadeau et la date du dernier.
+                    await client.query(
+                        `UPDATE legendes SET
+                            total_diamants = COALESCE(total_diamants, 0) + $1,
+                            meilleur_diamants = GREATEST(COALESCE(meilleur_diamants, 0), $2),
+                            cadeau = CASE WHEN $3 THEN $4 ELSE cadeau END,
+                            date_don = ($5::timestamptz AT TIME ZONE 'Europe/Paris')::date
+                         WHERE id = $6`,
+                        [a.diamants, a.valeurUnitaire, plusGros, a.cadeau, a.date, carte.id],
+                    );
+                } else {
+                    // Carte écrite à la main : on n'écrase ni le pseudo, ni le cadeau, ni le message, ni la date.
+                    await client.query(
+                        `UPDATE legendes SET
+                            total_diamants = COALESCE(total_diamants, 0) + $1,
+                            meilleur_diamants = GREATEST(COALESCE(meilleur_diamants, 0), $2)
+                         WHERE id = $3`,
+                        [a.diamants, a.valeurUnitaire, carte.id],
+                    );
+                }
+                action = 'mis_a_jour';
+            } else {
+                await client.query(
+                    `INSERT INTO legendes (pseudo, cadeau, message, date_don, ordre, source, tiktok_id, total_diamants, meilleur_diamants)
+                     VALUES ($1, $2, '', ($3::timestamptz AT TIME ZONE 'Europe/Paris')::date,
+                             COALESCE((SELECT max(ordre) + 1 FROM legendes), 0), 'auto', $4, $5, $6)`,
+                    [a.nom, a.cadeau, a.date, a.tiktokId, a.diamants, a.valeurUnitaire],
+                );
+                action = 'ajoute';
+            }
+            await client.query('COMMIT');
+            return action;
+        } catch (err) {
+            await client.query('ROLLBACK').catch(() => {});
+            throw err;
+        } finally {
+            client.release();
+        }
+    }
+
+    app.post('/api/legendes/auto', route(async (req, res) => {
+        const ip = req.ip || 'inconnue';
+        const refuser = (attente) => {
+            res.set('Retry-After', String(attente));
+            return res.status(429).json({ ok: false, error: 'Trop de requêtes, réessaie plus tard.' });
+        };
+        const attenteEchecs = echecsLiaison.attente(ip);
+        if (attenteEchecs > 0) return refuser(attenteEchecs);
+        const attente = limiteLiaison.essayer(ip);
+        if (attente > 0) return refuser(attente);
+
+        if (!secretLiaison) {
+            return res.status(503).json({ ok: false, error: "Liaison désactivée : la variable LIAISON_SECRET n'est pas réglée sur Render." });
+        }
+        const entete = req.get('authorization') || '';
+        const recu = entete.startsWith('Bearer ') ? entete.slice(7).trim() : '';
+        if (!recu || !egalEnTempsConstant(recu, secretLiaison)) {
+            echecsLiaison.noter(ip);
+            return res.status(401).json({ ok: false, error: 'Secret de liaison incorrect.' });
+        }
+        const reglage = await lireReglage('legendes_auto');
+        if (!reglage.actif) {
+            return res.status(503).json({ ok: false, error: "L'ajout automatique au mur est désactivé dans l'admin." });
+        }
+        const alerte = lireAlerteAuto(req.body);
+        const action = await enregistrerAlerteAuto(alerte);
+        res.json({ ok: true, action });
+    }));
+
+    app.get('/api/reglages/legendes-auto', admin, route(async (req, res) => {
+        const reglage = await lireReglage('legendes_auto');
+        res.json({ actif: !!reglage.actif, secretConfigure: secretLiaison.length > 0 });
+    }));
+
+    app.put('/api/reglages/legendes-auto', admin, route(async (req, res) => {
+        const actif = (req.body || {}).actif;
+        if (typeof actif !== 'boolean') throw new ErreurValidation('Le champ « actif » doit valoir true ou false.');
+        await ecrireReglage('legendes_auto', { actif });
+        res.json({ ok: true, actif, secretConfigure: secretLiaison.length > 0 });
     }));
 
     app.post('/api/legendes', admin, route(async (req, res) => {
