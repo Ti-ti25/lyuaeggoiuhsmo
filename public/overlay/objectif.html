@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Overlay · Objectif abonnés</title>
+    <meta name="robots" content="noindex">
+    <!--
+        Source navigateur OBS : https://TON-SITE/overlay/objectif
+        Taille 1920 × 1080. Options : ?position=haut (par défaut : bas)
+    -->
+    <style>
+        html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+        body { width: 100vw; height: 100vh; position: relative; }
+
+        /* Tout est en vw : l'overlay garde ses proportions quelle que soit la taille de la source. */
+        .widget {
+            position: absolute;
+            left: 50%;
+            bottom: 3.2vw;
+            transform: translateX(-50%);
+            width: 40vw;
+            padding: 1.05vw 1.35vw 1.25vw;
+            border-radius: 1.1vw;
+            background: rgba(10, 10, 12, 0.82);
+            border: 0.1vw solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0.6vw 2.5vw rgba(0, 0, 0, 0.55);
+            color: #fff;
+            transition: box-shadow 0.4s ease;
+        }
+        body.haut .widget { bottom: auto; top: 3.2vw; }
+        .widget.atteint { box-shadow: 0 0 2.5vw rgba(254, 44, 85, 0.55), 0 0.6vw 2.5vw rgba(0, 0, 0, 0.55); }
+
+        .ligne { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.65vw; }
+        .titre {
+            font-size: 1.05vw;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #00f2fe, #fe2c55);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .compteur { font-size: 1.55vw; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .compteur .cible { color: #8e8e93; font-weight: 600; }
+
+        .barre {
+            position: relative;
+            height: 1.45vw;
+            border-radius: 1vw;
+            background: #1c1c1e;
+            overflow: hidden;
+        }
+        .remplissage {
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 0%;
+            border-radius: 1vw;
+            background: linear-gradient(90deg, #00f2fe, #fe2c55);
+            transition: width 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .remplissage::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+            background-size: 200% 100%;
+            animation: brillance 2.6s linear infinite;
+        }
+        @keyframes brillance { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+        .pourcent {
+            position: absolute;
+            right: 0.7vw;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.85vw;
+            font-weight: 800;
+            text-shadow: 0 0 0.4vw rgba(0, 0, 0, 0.8);
+        }
+        .message {
+            margin-top: 0.6vw;
+            font-size: 0.95vw;
+            font-weight: 700;
+            text-align: center;
+            color: #fff;
+            display: none;
+        }
+        .widget.atteint .message { display: block; animation: pulse 1.6s ease-in-out infinite; }
+        @keyframes pulse { 50% { transform: scale(1.04); } }
+
+        .gain {
+            position: absolute;
+            right: 1.4vw;
+            top: -0.4vw;
+            font-size: 1.4vw;
+            font-weight: 900;
+            color: #00f2fe;
+            text-shadow: 0 0 0.8vw rgba(0, 242, 254, 0.8);
+            animation: monte 2.2s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes monte {
+            0% { opacity: 0; transform: translateY(0.6vw) scale(0.8); }
+            15% { opacity: 1; transform: translateY(0) scale(1.1); }
+            100% { opacity: 0; transform: translateY(-3vw) scale(1); }
+        }
+        .confetti {
+            position: absolute;
+            width: 0.55vw;
+            height: 0.9vw;
+            border-radius: 0.15vw;
+            pointer-events: none;
+            animation: tombe var(--duree) cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+        }
+        @keyframes tombe {
+            0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+            100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); }
+        }
+    </style>
+</head>
+<body>
+    <div class="widget" id="widget">
+        <div class="ligne">
+            <div class="titre" id="titre">Objectif abonnés</div>
+            <div class="compteur"><span id="actuel">0</span> <span class="cible">/ <span id="cible">0</span></span></div>
+        </div>
+        <div class="barre">
+            <div class="remplissage" id="remplissage"></div>
+            <div class="pourcent" id="pourcent">0%</div>
+        </div>
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(location.search);
+        if (params.get('position') === 'haut') document.body.classList.add('haut');
+
+        const nf = new Intl.NumberFormat('fr-FR');
+        const widget = document.getElementById('widget');
+        let precedent = null;
+        let dejaFete = false;
+
+        function confettis() {
+            const rect = widget.getBoundingClientRect();
+            const couleurs = ['#00f2fe', '#fe2c55', '#ffffff', '#b46cff', '#ffd34d'];
+            for (let i = 0; i < 70; i += 1) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = `${rect.left + rect.width * Math.random()}px`;
+                c.style.top = `${rect.top + rect.height / 2}px`;
+                c.style.background = couleurs[i % couleurs.length];
+                const versLeHaut = !document.body.classList.contains('haut');
+                c.style.setProperty('--dx', `${(Math.random() - 0.5) * 40}vw`);
+                c.style.setProperty('--dy', `${(versLeHaut ? -1 : 1) * (10 + Math.random() * 25)}vw`);
+                c.style.setProperty('--rot', `${Math.random() * 720 - 360}deg`);
+                c.style.setProperty('--duree', `${1.6 + Math.random() * 1.4}s`);
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 3200);
+            }
+        }
+
+        function afficher(donnees) {
+            const o = donnees.objectif || {};
+            const cible = Math.max(1, Number(o.cible) || 1);
+            const actuel = Number.isFinite(donnees.abonnes) ? donnees.abonnes : 0;
+            const ratio = Math.min(1, actuel / cible);
+
+            document.getElementById('titre').textContent = o.titre || 'Objectif abonnés';
+            document.getElementById('actuel').textContent = nf.format(actuel);
+            document.getElementById('cible').textContent = nf.format(cible);
+            document.getElementById('remplissage').style.width = `${(ratio * 100).toFixed(2)}%`;
+            document.getElementById('pourcent').textContent = `${Math.floor(ratio * 100)}%`;
+            document.getElementById('message').textContent = o.messageAtteint || '';
+
+            if (precedent !== null && actuel > precedent) {
+                const g = document.createElement('div');
+                g.className = 'gain';
+                g.textContent = `+${nf.format(actuel - precedent)}`;
+                widget.appendChild(g);
+                setTimeout(() => g.remove(), 2300);
+            }
+            const atteint = actuel >= cible;
+            widget.classList.toggle('atteint', atteint);
+            if (atteint && !dejaFete && precedent !== null) confettis();
+            if (atteint) dejaFete = true;
+            if (!atteint) dejaFete = false;
+            precedent = actuel;
+        }
+
+        async function rafraichir() {
+            try {
+                const res = await fetch('/api/overlay', { cache: 'no-store' });
+                if (res.ok) afficher(await res.json());
+            } catch (err) {
+                // Serveur injoignable : on garde l'affichage actuel et on réessaie.
+            }
+        }
+        rafraichir();
+        setInterval(rafraichir, 7000);
+    </script>
+</body>
+</html>

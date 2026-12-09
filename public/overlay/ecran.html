@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Overlay · Écran de live</title>
+    <meta name="robots" content="noindex">
+    <!--
+        Sources navigateur OBS (1920 × 1080) :
+          https://TON-SITE/overlay/ecran?type=debut   → « Le live commence » (+ compte à rebours réglé dans l'admin)
+          https://TON-SITE/overlay/ecran?type=pause   → « Je reviens »
+          https://TON-SITE/overlay/ecran?type=fin     → « Fin du live »
+        Option : &fond=transparent pour garder seulement les textes.
+    -->
+    <style>
+        html, body { margin: 0; padding: 0; overflow: hidden; background: #000; }
+        body.transparent, html.transparent { background: transparent; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+        body { width: 100vw; height: 100vh; position: relative; color: #fff; }
+
+        .fond { position: absolute; inset: 0; overflow: hidden; }
+        body.transparent .fond { display: none; }
+        .blob {
+            position: absolute;
+            width: 55vw;
+            height: 55vw;
+            border-radius: 50%;
+            filter: blur(6vw);
+            opacity: 0.38;
+        }
+        .blob.cyan { background: #00f2fe; left: -18vw; top: -22vw; animation: flotte1 16s ease-in-out infinite alternate; }
+        .blob.rose { background: #fe2c55; right: -20vw; bottom: -26vw; animation: flotte2 18s ease-in-out infinite alternate; }
+        @keyframes flotte1 { to { transform: translate(14vw, 10vw) scale(1.1); } }
+        @keyframes flotte2 { to { transform: translate(-12vw, -8vw) scale(1.15); } }
+        .grille {
+            position: absolute;
+            inset: -50% -10% 0 -10%;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 4vw 4vw;
+            transform: perspective(40vw) rotateX(58deg);
+            transform-origin: center bottom;
+            animation: defile 6s linear infinite;
+            mask-image: linear-gradient(to top, #000 10%, transparent 75%);
+            -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 75%);
+        }
+        @keyframes defile { to { background-position: 0 4vw; } }
+
+        .contenu {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 1.4vw;
+        }
+        .avatar {
+            width: 10vw;
+            height: 10vw;
+            border-radius: 50%;
+            padding: 0.25vw;
+            background: linear-gradient(135deg, #00f2fe, #fe2c55);
+            box-shadow: 0 0 3vw rgba(254, 44, 85, 0.45);
+            animation: respire 3s ease-in-out infinite;
+        }
+        .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #000; display: block; }
+        @keyframes respire { 50% { transform: scale(1.04); box-shadow: 0 0 4.5vw rgba(0, 242, 254, 0.5); } }
+        .pseudo { font-size: 1.4vw; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #c7c7cc; }
+        .titre {
+            font-size: 6.2vw;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -0.01em;
+            background: linear-gradient(90deg, #00f2fe, #ffffff 50%, #fe2c55);
+            background-size: 200% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: reflet 6s linear infinite;
+            text-shadow: none;
+            padding: 0 2vw;
+        }
+        @keyframes reflet { to { background-position: -200% 0; } }
+        .sous-titre { font-size: 1.9vw; color: #e5e5ea; max-width: 70vw; }
+        .compte {
+            display: flex;
+            gap: 1vw;
+            margin-top: 1vw;
+        }
+        .compte div {
+            min-width: 8.5vw;
+            padding: 1vw 0.8vw;
+            border-radius: 1vw;
+            background: rgba(0, 0, 0, 0.55);
+            border: 0.1vw solid rgba(255, 255, 255, 0.12);
+        }
+        .compte b { display: block; font-size: 4.2vw; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.05; }
+        .compte span { font-size: 0.95vw; letter-spacing: 0.15em; text-transform: uppercase; color: #8e8e93; }
+        .bientot { font-size: 1.8vw; font-weight: 700; color: #00f2fe; }
+        .points span { animation: point 1.4s infinite; opacity: 0.2; }
+        .points span:nth-child(2) { animation-delay: 0.2s; }
+        .points span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes point { 30% { opacity: 1; } }
+        .reseaux {
+            position: absolute;
+            bottom: 3vw;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 2.5vw;
+            font-size: 1.3vw;
+            font-weight: 600;
+            color: #c7c7cc;
+        }
+        .reseaux b { color: #fff; }
+        .cache { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="fond">
+        <div class="blob cyan"></div>
+        <div class="blob rose"></div>
+        <div class="grille"></div>
+    </div>
+
+    <div class="contenu">
+        <div class="avatar"><img src="/voila.png" alt=""></div>
+        <div class="pseudo">Titidu2505</div>
+        <div class="titre" id="titre"></div>
+        <div class="sous-titre" id="sous-titre"></div>
+        <div class="compte cache" id="compte">
+            <div><b id="cr-m">00</b><span>min</span></div>
+            <div><b id="cr-s">00</b><span>sec</span></div>
+        </div>
+        <div class="bientot cache" id="bientot">Ça commence très vite<span class="points"><span>.</span><span>.</span><span>.</span></span></div>
+    </div>
+
+    <div class="reseaux">
+        <div>TikTok <b>@titidu25050</b></div>
+        <div>YouTube <b>Titidu2505</b></div>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(location.search);
+        const TYPES = ['debut', 'pause', 'fin'];
+        const type = TYPES.includes(params.get('type')) ? params.get('type') : 'debut';
+        if (params.get('fond') === 'transparent') {
+            document.body.classList.add('transparent');
+            document.documentElement.classList.add('transparent');
+        }
+
+        let finCompte = null;
+        let decalageHorloge = 0; // différence entre l'heure du serveur et celle du PC
+
+        function afficher(donnees) {
+            const ecran = ((donnees.ecrans || {})[type]) || {};
+            document.getElementById('titre').textContent = ecran.titre || '';
+            document.getElementById('sous-titre').textContent = ecran.sousTitre || '';
+            if (donnees.maintenant) decalageHorloge = new Date(donnees.maintenant).getTime() - Date.now();
+            finCompte = type === 'debut' && ecran.finCompteARebours ? new Date(ecran.finCompteARebours).getTime() : null;
+            tic();
+        }
+
+        function tic() {
+            const compte = document.getElementById('compte');
+            const bientot = document.getElementById('bientot');
+            if (type !== 'debut') {
+                compte.classList.add('cache');
+                bientot.classList.toggle('cache', type !== 'pause');
+                if (type === 'pause') bientot.firstChild.textContent = 'De retour dans un instant';
+                return;
+            }
+            const reste = finCompte ? finCompte - (Date.now() + decalageHorloge) : 0;
+            if (reste > 0) {
+                const total = Math.ceil(reste / 1000);
+                document.getElementById('cr-m').textContent = String(Math.floor(total / 60)).padStart(2, '0');
+                document.getElementById('cr-s').textContent = String(total % 60).padStart(2, '0');
+                compte.classList.remove('cache');
+                bientot.classList.add('cache');
+            } else {
+                compte.classList.add('cache');
+                bientot.classList.remove('cache');
+            }
+        }
+
+        async function rafraichir() {
+            try {
+                const res = await fetch('/api/overlay', { cache: 'no-store' });
+                if (res.ok) afficher(await res.json());
+            } catch (err) {
+                // On garde l'affichage actuel et on réessaie au prochain tour.
+            }
+        }
+        rafraichir();
+        setInterval(rafraichir, 5000);
+        setInterval(tic, 250);
+    </script>
+</body>
+</html>
