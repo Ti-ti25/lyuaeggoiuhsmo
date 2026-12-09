@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titidu2505 | Planning des lives</title>
+    <meta name="description" content="Les prochains lives Fortnite de Titidu2505 sur TikTok et YouTube.">
+    <link rel="stylesheet" href="css/site.css">
+    <style>
+        .live {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            text-decoration: none;
+            color: inherit;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+        .live:hover { border-color: #3a3a3c; transform: scale(1.01); }
+        .live.en-cours { border-color: rgba(254, 44, 85, 0.6); box-shadow: 0 0 24px rgba(254, 44, 85, 0.15); }
+        .jour {
+            flex: 0 0 62px;
+            text-align: center;
+            background: #0a0a0a;
+            border: 1px solid #2c2c2e;
+            border-radius: 12px;
+            padding: 0.45rem 0;
+        }
+        .jour .num { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+        .jour .mois { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+        .live .infos { flex: 1; min-width: 0; }
+        .live .titre { font-weight: 700; font-size: 1.02rem; margin-bottom: 0.3rem; word-wrap: break-word; }
+        .live .quand { color: var(--muted); font-size: 0.85rem; }
+        .live .dans { color: var(--tiktok-cyan); font-size: 0.8rem; font-weight: 600; margin-top: 0.35rem; }
+        .live .badges { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.4rem; }
+        .note { text-align: center; color: var(--muted-2); font-size: 0.8rem; margin-top: 1.2rem; }
+    </style>
+</head>
+<body>
+    <div class="page etroite">
+        <div class="entete">
+            <h1>📅 Planning des <span class="degrade">lives</span></h1>
+            <p>Les prochains lives Fortnite. Active les notifs pour ne rien rater 🔔</p>
+        </div>
+
+        <div class="liste" id="liste">
+            <div class="vide">Chargement…</div>
+        </div>
+        <p class="note">Heures affichées à l'heure de Paris.</p>
+
+        <a href="./" class="retour">← Retour au profil</a>
+    </div>
+
+    <script src="js/commun.js"></script>
+    <script>
+        (async function () {
+            const liste = document.getElementById('liste');
+            const { el } = Titi;
+            let lives;
+            try {
+                lives = await Titi.api('/api/lives');
+            } catch (err) {
+                liste.replaceChildren(el('div', { class: 'vide', text: 'Impossible de charger le planning pour le moment.' }));
+                return;
+            }
+            if (lives.length === 0) {
+                liste.replaceChildren(el('div', { class: 'vide' },
+                    'Pas de live prévu pour l’instant. Suis-moi sur ',
+                    el('a', { href: 'https://www.tiktok.com/@titidu25050', target: '_blank', rel: 'noopener', style: 'color:#00f2fe', text: 'TikTok' }),
+                    ' pour être prévenu !'));
+                return;
+            }
+
+            function dansCombienDeTemps(iso) {
+                const t = Titi.decomposer(new Date(iso).getTime() - Date.now());
+                if (t.j > 0) return `Dans ${t.j} j ${t.h} h`;
+                if (t.h > 0) return `Dans ${t.h} h ${t.m} min`;
+                return `Dans ${t.m} min ${t.s} s`;
+            }
+
+            const cartes = lives.map((live) => {
+                const d = new Date(live.debut);
+                const num = d.toLocaleDateString('fr-FR', { day: 'numeric', timeZone: Titi.FUSEAU });
+                const mois = d.toLocaleDateString('fr-FR', { month: 'short', timeZone: Titi.FUSEAU });
+                const dans = el('div', { class: 'dans' });
+                const badgeLive = el('span', { class: 'badge live', text: '● En live' });
+                badgeLive.style.display = 'none';
+                const carte = el('a', {
+                    class: 'carte live',
+                    href: Titi.LIENS_LIVE[live.plateforme] || '#',
+                    target: '_blank',
+                    rel: 'noopener',
+                },
+                    el('div', { class: 'jour' }, el('div', { class: 'num', text: num }), el('div', { class: 'mois', text: mois })),
+                    el('div', { class: 'infos' },
+                        el('div', { class: 'badges' },
+                            el('span', { class: `badge ${live.plateforme === 'YouTube' ? 'youtube' : 'tiktok'}`, text: live.plateforme }),
+                            badgeLive),
+                        el('div', { class: 'titre', text: live.titre }),
+                        el('div', { class: 'quand', text: Titi.dateLive(live.debut) }),
+                        dans),
+                );
+                return { live, carte, dans, badgeLive };
+            });
+            liste.replaceChildren(...cartes.map((c) => c.carte));
+
+            function maj() {
+                for (const c of cartes) {
+                    const actif = Titi.enCours(c.live);
+                    c.carte.classList.toggle('en-cours', actif);
+                    c.badgeLive.style.display = actif ? '' : 'none';
+                    c.dans.textContent = actif ? 'C’est maintenant, viens !' : dansCombienDeTemps(c.live.debut);
+                }
+            }
+            maj();
+            setInterval(maj, 1000);
+        })();
+    </script>
+</body>
+</html>

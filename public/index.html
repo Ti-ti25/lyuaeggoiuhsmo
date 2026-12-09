@@ -125,11 +125,13 @@
             margin-top: 0.3rem; 
         }
 
-        .links-container { 
-            display: flex; 
-            flex-direction: column; 
-            gap: 0.9rem; 
+        /* Tous les boutons en grille : deux boutons par ligne */
+        .links-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.9rem;
         }
+        .links-container .tiktok-link { padding: 1rem 0.6rem; font-size: 0.88rem; text-align: center; }
         
         .tiktok-link { 
             background-color: var(--btn-bg); 
@@ -169,6 +171,99 @@
             margin-left: 5px;
             vertical-align: middle;
         }
+
+        /* Bloc "Prochain live" */
+        .live-box {
+            display: none;
+            background-color: var(--card-bg);
+            border: 1px solid #1c1c1e;
+            border-radius: 16px;
+            padding: 1.1rem 1.2rem;
+            margin: -1.2rem 0 2.5rem 0;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+        .live-box.visible { display: block; }
+        .live-box::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 3px;
+            background: linear-gradient(180deg, var(--tiktok-cyan), var(--tiktok-pink));
+        }
+        .live-box .live-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--tiktok-cyan);
+        }
+        .live-box.en-cours .live-label { color: var(--tiktok-pink); }
+        .live-box .live-titre { font-size: 1.05rem; font-weight: 700; margin: 0.35rem 0 0.2rem 0; }
+        .live-box .live-date { font-size: 0.85rem; color: #8e8e93; }
+        .compte-a-rebours { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+        .compte-a-rebours div {
+            flex: 1;
+            background: #0a0a0a;
+            border: 1px solid #1c1c1e;
+            border-radius: 10px;
+            padding: 0.5rem 0;
+            text-align: center;
+        }
+        .compte-a-rebours b { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+        .compte-a-rebours span { font-size: 0.68rem; color: #636366; text-transform: uppercase; letter-spacing: 0.05em; }
+        .live-box .live-lien {
+            display: inline-block;
+            margin-top: 0.9rem;
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-decoration: none;
+            border-bottom: 1px solid var(--tiktok-pink);
+        }
+        .point-live {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--tiktok-pink);
+            margin-right: 6px;
+            animation: clignote 1.2s infinite;
+        }
+        @keyframes clignote { 50% { opacity: 0.25; } }
+
+        /* Téléphone : tout doit tenir sur un écran, sans défiler */
+        @media (max-width: 600px) {
+            body { padding: 0.7rem 0.8rem 0.4rem; }
+            .avatar-container { width: 72px; height: 72px; margin-bottom: 0.5rem; }
+            h1 { font-size: 1.35rem; margin-bottom: 0.1rem; }
+            .username-container { margin-bottom: 0.55rem; }
+            .username { font-size: 0.85rem; padding: 2px 6px; }
+            .stats-box { padding: 0.6rem; margin-bottom: 0.7rem; border-radius: 12px; }
+            .stat-value { font-size: 1.05rem; }
+            .stat-label { font-size: 0.7rem; margin-top: 0.1rem; }
+
+            .live-box { margin: 0 0 0.7rem 0; padding: 0.6rem 0.8rem; border-radius: 12px; }
+            .live-box .live-label { font-size: 0.65rem; }
+            .live-box .live-titre { font-size: 0.92rem; margin: 0.15rem 0 0.05rem 0; }
+            .live-box .live-date { font-size: 0.75rem; }
+            .compte-a-rebours { gap: 0.35rem; margin-top: 0.45rem; }
+            .compte-a-rebours div { padding: 0.25rem 0; border-radius: 8px; }
+            .compte-a-rebours b { display: inline; font-size: 0.95rem; }
+            .compte-a-rebours span { font-size: 0.6rem; margin-left: 0.2rem; }
+
+            .links-container { gap: 0.5rem; }
+            .links-container .tiktok-link {
+                padding: 0.55rem 0.4rem;
+                min-height: 3.2rem;
+                font-size: 0.8rem;
+                line-height: 1.2;
+                border-radius: 10px;
+                gap: 0.35rem;
+            }
+            footer { padding-top: 0.5rem; font-size: 0.65rem; }
+        }
     </style>
 </head>
 <body>
@@ -204,6 +299,19 @@
             </div>
         </div>
 
+        <!-- Prochain live : rempli automatiquement depuis le planning (caché s'il n'y en a pas) -->
+        <a class="live-box" id="live-box" href="planning.html" style="text-decoration:none;color:inherit;">
+            <div class="live-label" id="live-label">📅 Prochain live</div>
+            <div class="live-titre" id="live-titre"></div>
+            <div class="live-date" id="live-date"></div>
+            <div class="compte-a-rebours" id="compte-a-rebours">
+                <div><b id="cr-j">0</b><span>jours</span></div>
+                <div><b id="cr-h">0</b><span>heures</span></div>
+                <div><b id="cr-m">0</b><span>min</span></div>
+                <div><b id="cr-s">0</b><span>sec</span></div>
+            </div>
+        </a>
+
         <!-- Boutons fixes : gérés directement ici dans le code, jamais perdus -->
         <div class="links-container" id="links-wrapper">
             <a href="https://discord.gg/Uy8nTKuXK6" class="tiktok-link" target="_blank">🚀 Rejoins mon serveur Discord !</a>
@@ -212,6 +320,10 @@
             <a href="https://docs.google.com/document/d/1DFAE_ZSbnvDTvswvucPzSbEtJsL0wUiOP-fUlKaA3vA/edit?usp=sharing" class="tiktok-link" target="_blank">💻 Configuration PC</a>
             <a href="https://www.youtube.com/@titidu-ix7yf" class="tiktok-link" target="_blank">📺 Ma chaîne YouTube</a>
             <a href="contact.html" class="tiktok-link">📬 Me Contacter / Partenariats</a>
+            <a href="planning.html" class="tiktok-link">📅 Planning des lives</a>
+            <a href="clips.html" class="tiktok-link">🎬 Mes meilleurs clips</a>
+            <a href="legendes.html" class="tiktok-link">🌹 Mur des légendes</a>
+            <a href="kit-media.html" class="tiktok-link">📄 Kit média</a>
         </div>
 
         <footer>
@@ -249,6 +361,48 @@
         });
 
         document.addEventListener("DOMContentLoaded", chargerStats);
+    </script>
+    <script src="js/commun.js"></script>
+    <script>
+        // Bloc "Prochain live" avec compte à rebours.
+        (async function () {
+            let lives;
+            try {
+                lives = await Titi.api('/api/lives');
+            } catch (err) {
+                return; // pas de planning disponible : le bloc reste caché
+            }
+            if (!Array.isArray(lives) || lives.length === 0) return;
+
+            const live = lives[0];
+            const box = document.getElementById('live-box');
+            document.getElementById('live-titre').textContent = live.titre;
+            document.getElementById('live-date').textContent =
+                `${Titi.dateLive(live.debut)} · sur ${live.plateforme}`;
+            box.classList.add('visible');
+
+            const debut = new Date(live.debut).getTime();
+            function maj() {
+                if (Titi.enCours(live)) {
+                    box.classList.add('en-cours');
+                    box.href = Titi.LIENS_LIVE[live.plateforme] || 'planning.html';
+                    box.target = '_blank';
+                    document.getElementById('live-label').innerHTML = '<span class="point-live"></span>En live maintenant';
+                    document.getElementById('compte-a-rebours').style.display = 'none';
+                    return;
+                }
+                const t = Titi.decomposer(debut - Date.now());
+                document.getElementById('cr-j').textContent = t.j;
+                document.getElementById('cr-h').textContent = t.h;
+                document.getElementById('cr-m').textContent = t.m;
+                document.getElementById('cr-s').textContent = t.s;
+                // Singulier / pluriel : "1 jour", "2 jours"
+                document.getElementById('cr-j').nextElementSibling.textContent = t.j > 1 ? 'jours' : 'jour';
+                document.getElementById('cr-h').nextElementSibling.textContent = t.h > 1 ? 'heures' : 'heure';
+            }
+            maj();
+            setInterval(maj, 1000);
+        })();
     </script>
 </body>
 </html>

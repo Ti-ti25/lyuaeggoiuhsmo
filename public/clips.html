@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titidu2505 | Meilleurs clips</title>
+    <meta name="description" content="Les meilleurs clips Fortnite de Titidu2505.">
+    <link rel="stylesheet" href="css/site.css">
+    <style>
+        .grille {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+        .clip { padding: 0; overflow: hidden; }
+        .clip .video {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            background: #0a0a0a center / cover no-repeat;
+            cursor: pointer;
+            border: none;
+            width: 100%;
+            display: block;
+        }
+        .clip .video::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, 0.55));
+        }
+        .clip .lecture {
+            position: absolute;
+            z-index: 1;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.65);
+            border: 2px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            color: #fff;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .clip .video:hover .lecture { background: var(--tiktok-pink); transform: translate(-50%, -50%) scale(1.08); }
+        .clip iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+        .clip .titre { padding: 0.9rem 1rem 1rem; font-weight: 600; font-size: 0.95rem; }
+        .chaine { text-align: center; margin-top: 1.8rem; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="entete">
+            <h1>🎬 Mes meilleurs <span class="degrade">clips</span></h1>
+            <p>Les plus grosses actions des lives. Clique pour lancer la vidéo.</p>
+        </div>
+
+        <div class="grille" id="grille">
+            <div class="vide" style="grid-column: 1 / -1">Chargement…</div>
+        </div>
+
+        <div class="chaine">
+            <a class="bouton rose" href="https://www.youtube.com/@titidu-ix7yf" target="_blank" rel="noopener">📺 Toute ma chaîne YouTube</a>
+        </div>
+
+        <a href="./" class="retour">← Retour au profil</a>
+    </div>
+
+    <script src="js/commun.js"></script>
+    <script>
+        (async function () {
+            const grille = document.getElementById('grille');
+            const { el } = Titi;
+            let clips;
+            try {
+                clips = await Titi.api('/api/clips');
+            } catch (err) {
+                grille.replaceChildren(el('div', { class: 'vide', style: 'grid-column: 1 / -1', text: 'Impossible de charger les clips pour le moment.' }));
+                return;
+            }
+            if (clips.length === 0) {
+                grille.replaceChildren(el('div', { class: 'vide', style: 'grid-column: 1 / -1', text: 'Les clips arrivent bientôt 🔥' }));
+                return;
+            }
+            // La vignette s'affiche d'abord ; le lecteur YouTube (sans cookies) ne se charge qu'au clic.
+            grille.replaceChildren(...clips.map((c) => {
+                const bouton = el('button', {
+                    class: 'video',
+                    type: 'button',
+                    'aria-label': `Lire : ${c.titre}`,
+                    style: `background-image:url('https://i.ytimg.com/vi/${encodeURIComponent(c.video_id)}/hqdefault.jpg')`,
+                }, el('span', { class: 'lecture', text: '▶' }));
+                bouton.addEventListener('click', () => {
+                    const iframe = el('iframe', {
+                        src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.video_id)}?autoplay=1&rel=0`,
+                        title: c.titre,
+                        allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
+                        allowfullscreen: 'true',
+                    });
+                    bouton.replaceWith(iframe);
+                });
+                return el('div', { class: 'carte clip' }, bouton, el('div', { class: 'titre', text: c.titre }));
+            }));
+        })();
+    </script>
+</body>
+</html>
