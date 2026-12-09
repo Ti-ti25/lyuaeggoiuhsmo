@@ -226,7 +226,7 @@ siBase('planning : lives futurs, en cours, passés masqués', async () => {
     const dans = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
     const ids = [];
     for (const [titre, debut, plateforme] of [
-        ['Futur lointain', dans(48), 'YouTube'],
+        ['Futur lointain', dans(48), 'TikTok et YouTube'],
         ['Bientôt', dans(2), 'TikTok'],
         ['En cours', dans(-1), 'TikTok'],
         ['Fini', dans(-5), 'TikTok'],
@@ -237,6 +237,7 @@ siBase('planning : lives futurs, en cours, passés masqués', async () => {
     }
     let lives = (await appel('GET', '/api/lives')).donnees;
     assert.deepEqual(lives.map((l) => l.titre), ['En cours', 'Bientôt', 'Futur lointain']);
+    assert.equal(lives[2].plateforme, 'TikTok et YouTube');
 
     assert.equal((await appel('PUT', `/api/lives/${ids[1]}`, { jeton, corps: { titre: 'Bientôt (modifié)', debut: dans(3), plateforme: 'YouTube' } })).statut, 200);
     lives = (await appel('GET', '/api/lives')).donnees;

@@ -385,7 +385,7 @@
             function maj() {
                 if (Titi.enCours(live)) {
                     box.classList.add('en-cours');
-                    box.href = Titi.LIENS_LIVE[live.plateforme] || 'planning.html';
+                    box.href = Titi.LIENS_LIVE[Titi.plateformesLive(live.plateforme)[0]] || 'planning.html';
                     box.target = '_blank';
                     document.getElementById('live-label').innerHTML = '<span class="point-live"></span>En live maintenant';
                     document.getElementById('compte-a-rebours').style.display = 'none';

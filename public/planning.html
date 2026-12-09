@@ -84,16 +84,27 @@
                 const dans = el('div', { class: 'dans' });
                 const badgeLive = el('span', { class: 'badge live', text: '● En live' });
                 badgeLive.style.display = 'none';
-                const carte = el('a', {
+                const plateformes = Titi.plateformesLive(live.plateforme);
+                const multi = plateformes.length > 1;
+                // Une plateforme : toute la carte est un lien. TikTok et YouTube : un lien par pastille.
+                const badges = plateformes.map((p) => el(multi ? 'a' : 'span', {
+                    class: `badge ${p === 'YouTube' ? 'youtube' : 'tiktok'}`,
+                    text: multi ? `${p} ↗` : p,
+                    href: multi ? Titi.LIENS_LIVE[p] : null,
+                    target: multi ? '_blank' : null,
+                    rel: multi ? 'noopener' : null,
+                    style: multi ? 'text-decoration: none;' : null,
+                }));
+                const carte = el(multi ? 'div' : 'a', {
                     class: 'carte live',
-                    href: Titi.LIENS_LIVE[live.plateforme] || '#',
-                    target: '_blank',
-                    rel: 'noopener',
+                    href: multi ? null : Titi.LIENS_LIVE[plateformes[0]],
+                    target: multi ? null : '_blank',
+                    rel: multi ? null : 'noopener',
                 },
                     el('div', { class: 'jour' }, el('div', { class: 'num', text: num }), el('div', { class: 'mois', text: mois })),
                     el('div', { class: 'infos' },
                         el('div', { class: 'badges' },
-                            el('span', { class: `badge ${live.plateforme === 'YouTube' ? 'youtube' : 'tiktok'}`, text: live.plateforme }),
+                            ...badges,
                             badgeLive),
                         el('div', { class: 'titre', text: live.titre }),
                         el('div', { class: 'quand', text: Titi.dateLive(live.debut) }),
