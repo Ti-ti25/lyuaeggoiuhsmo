@@ -125,11 +125,13 @@
             margin-top: 0.3rem; 
         }
 
-        .links-container { 
-            display: flex; 
-            flex-direction: column; 
-            gap: 0.9rem; 
+        /* Tous les boutons en grille : deux boutons par ligne */
+        .links-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.9rem;
         }
+        .links-container .tiktok-link { padding: 1rem 0.6rem; font-size: 0.88rem; text-align: center; }
         
         .tiktok-link { 
             background-color: var(--btn-bg); 
@@ -230,15 +232,6 @@
             animation: clignote 1.2s infinite;
         }
         @keyframes clignote { 50% { opacity: 0.25; } }
-
-        /* Liens vers les autres pages (grille 2 colonnes) */
-        .links-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 0.9rem;
-            margin-top: 0.9rem;
-        }
-        .links-grid .tiktok-link { padding: 1rem 0.6rem; font-size: 0.88rem; }
     </style>
 </head>
 <body>
@@ -295,9 +288,6 @@
             <a href="https://docs.google.com/document/d/1DFAE_ZSbnvDTvswvucPzSbEtJsL0wUiOP-fUlKaA3vA/edit?usp=sharing" class="tiktok-link" target="_blank">💻 Configuration PC</a>
             <a href="https://www.youtube.com/@titidu-ix7yf" class="tiktok-link" target="_blank">📺 Ma chaîne YouTube</a>
             <a href="contact.html" class="tiktok-link">📬 Me Contacter / Partenariats</a>
-        </div>
-
-        <div class="links-grid">
             <a href="planning.html" class="tiktok-link">📅 Planning des lives</a>
             <a href="clips.html" class="tiktok-link">🎬 Mes meilleurs clips</a>
             <a href="legendes.html" class="tiktok-link">🌹 Mur des légendes</a>
