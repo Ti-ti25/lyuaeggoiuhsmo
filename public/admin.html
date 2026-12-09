@@ -3,134 +3,290 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Console d'Administration</title>
-    <style>
-        body { background-color: #0b0b0c; color: #ffffff; font-family: 'Segoe UI', sans-serif; padding: 2rem 1rem; display: flex; flex-direction: column; align-items: center; }
-        .admin-box { background-color: #121214; border: 1px solid #27272a; padding: 2rem; border-radius: 12px; width: 100%; max-width: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 2rem; }
-        h2 { text-align: center; margin-bottom: 1.5rem; color: #fe2c55; }
-        .form-group { margin-bottom: 1rem; }
-        label { display: block; margin-bottom: 0.3rem; font-size: 0.9rem; color: #a1a1aa; }
-        input[type="text"], input[type="password"] { width: 100%; padding: 0.7rem; border-radius: 6px; border: 1px solid #27272a; background-color: #010101; color: white; outline: none; box-sizing: border-box; }
-        input:focus { border-color: #fe2c55; }
-        button { width: 100%; padding: 0.8rem; background-color: #fe2c55; border: none; color: white; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-top: 0.5rem; }
-        button:hover { background-color: #dd1b43; }
-        .back-btn { display: block; text-align: center; margin-top: 1.5rem; color: #71717a; text-decoration: none; font-size: 0.9rem; }
-        .back-btn:hover { color: white; }
-        .note { font-size: 0.8rem; color: #71717a; text-align: center; margin-top: 1rem; line-height: 1.5; }
-        
-        #login-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 80vh; width: 100%; max-width: 500px; }
-        #admin-content { display: none; width: 100%; max-width: 500px; }
-    </style>
+    <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
 
-    <div id="login-screen" class="admin-box">
-        <h2>🔒 Zone Sécurisée</h2>
-        <div class="form-group" style="width: 100%;">
-            <label for="password">Entrez le mot de passe admin :</label>
-            <input type="password" id="password" placeholder="Mot de passe">
-        </div>
-        <button onclick="verifierMotDePasse()">Connexion</button>
-        <a href="./" class="back-btn">← Retour</a>
-    </div>
-
-    <div id="admin-content">
+    <!-- Écran de connexion -->
+    <div id="login-screen" class="login">
         <div class="admin-box">
-            <h2>🛠️ Statistiques du profil</h2>
-            <div class="form-group">
-                <label for="followers">Thématique (Ex: GAMING) :</label>
-                <input type="text" id="followers" placeholder="GAMING">
-            </div>
-            <div class="form-group">
-                <label for="likes">Nombre d'Abonnés :</label>
-                <input type="text" id="likes" placeholder="1709">
-            </div>
-            <div class="form-group">
-                <label for="domaine">Nombre de J'aime :</label>
-                <input type="text" id="domaine" placeholder="1136">
-            </div>
-            <button onclick="sauvegarderStats()">Enregistrer les Statistiques</button>
-
-            <p class="note">
-                Les boutons/liens du profil sont désormais fixes dans le code du site
-                (fichier index.html) et ne se gèrent plus depuis cette page — ça évite
-                qu'ils disparaissent en cas de souci avec la base de données.
+            <h2>🔒 Zone Sécurisée</h2>
+            <p class="note" id="login-desactive" hidden>
+                L'admin est désactivé : ajoute la variable <b>ADMIN_PASSWORD</b> dans les réglages
+                « Environment » de ton service Render, puis redéploie.
             </p>
-
-            <a href="./" class="back-btn">← Retour au Profil</a>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="password">Entrez le mot de passe admin :</label>
+                    <input type="password" id="password" placeholder="Mot de passe" autocomplete="current-password" required>
+                </div>
+                <button type="submit" id="btn-login">Connexion</button>
+                <p class="erreur" id="login-erreur" role="alert"></p>
+            </form>
+            <a href="./" class="back-btn">← Retour</a>
         </div>
     </div>
 
-    <script>
-        let motDePasseSaisi = "";
+    <!-- Console -->
+    <div id="admin-content" hidden>
+        <header class="barre-haut">
+            <div class="logo">🛠️ Admin <span>Titidu2505</span></div>
+            <div class="actions-haut">
+                <a href="./" target="_blank" class="lien-discret">Voir le site ↗</a>
+                <button type="button" class="petit secondaire" id="btn-logout">Déconnexion</button>
+            </div>
+        </header>
 
-        async function verifierMotDePasse() {
-            const saisie = document.getElementById("password").value;
-            const btnConnexion = document.querySelector("#login-screen button");
-            btnConnexion.disabled = true;
-            btnConnexion.innerText = "Vérification...";
+        <nav class="onglets" role="tablist">
+            <button type="button" role="tab" data-onglet="stats" class="actif">📊 Stats</button>
+            <button type="button" role="tab" data-onglet="legendes">🌹 Légendes</button>
+            <button type="button" role="tab" data-onglet="planning">📅 Planning</button>
+            <button type="button" role="tab" data-onglet="clips">🎬 Clips</button>
+            <button type="button" role="tab" data-onglet="overlays">🎥 Overlays</button>
+            <button type="button" role="tab" data-onglet="kit">📄 Kit média</button>
+        </nav>
 
-            try {
-                const res = await fetch('/api/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ password: saisie })
-                });
+        <main>
+            <!-- ========== STATS ========== -->
+            <section class="panneau" id="panneau-stats">
+                <div class="admin-box">
+                    <h2>Statistiques du profil</h2>
+                    <form id="form-stats">
+                        <div class="grille-3">
+                            <div class="form-group">
+                                <label for="followers">Thématique (ex : GAMING)</label>
+                                <input type="text" id="followers" maxlength="40" placeholder="GAMING">
+                            </div>
+                            <div class="form-group">
+                                <label for="likes">Nombre d'abonnés</label>
+                                <input type="text" id="likes" maxlength="40" placeholder="1914">
+                            </div>
+                            <div class="form-group">
+                                <label for="domaine">Nombre de j'aime</label>
+                                <input type="text" id="domaine" maxlength="40" placeholder="1167">
+                            </div>
+                        </div>
+                        <button type="submit">Enregistrer les statistiques</button>
+                    </form>
+                    <p class="note">Chaque fois que tes chiffres changent, un point est ajouté à ta courbe de progression.</p>
+                </div>
 
-                if (res.ok) {
-                    motDePasseSaisi = saisie;
-                    document.getElementById("login-screen").style.display = "none";
-                    document.getElementById("admin-content").style.display = "block";
-                    initialiserAdmin();
-                } else {
-                    alert("Mot de passe incorrect ❌");
-                }
-            } catch (err) {
-                alert("Erreur réseau, impossible de vérifier le mot de passe.");
-            } finally {
-                btnConnexion.disabled = false;
-                btnConnexion.innerText = "Connexion";
-            }
-        }
+                <div class="admin-box">
+                    <h2>Ta progression</h2>
+                    <div class="graphique" id="graph-abonnes"></div>
+                    <div class="graphique" id="graph-jaime"></div>
+                    <details class="tableau-details">
+                        <summary>Voir les chiffres en tableau</summary>
+                        <div class="tableau-scroll">
+                            <table id="table-historique">
+                                <thead><tr><th>Date</th><th>Abonnés</th><th>J'aime</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+            </section>
 
-        async function initialiserAdmin() {
-            try {
-                const res = await fetch('/api/stats');
-                const stats = await res.json();
-                document.getElementById("followers").value = stats.followers || "";
-                document.getElementById("likes").value = stats.likes || "";
-                document.getElementById("domaine").value = stats.domaine || "";
-            } catch (err) {
-                alert("Impossible de charger les statistiques actuelles depuis le serveur.");
-            }
-        }
+            <!-- ========== LÉGENDES ========== -->
+            <section class="panneau" id="panneau-legendes" hidden>
+                <div class="admin-box">
+                    <h2 id="titre-form-legende">Ajouter une légende</h2>
+                    <form id="form-legende">
+                        <input type="hidden" id="legende-id">
+                        <div class="grille-2">
+                            <div class="form-group">
+                                <label for="legende-pseudo">Pseudo *</label>
+                                <input type="text" id="legende-pseudo" maxlength="60" required placeholder="Jean-Guy">
+                            </div>
+                            <div class="form-group">
+                                <label for="legende-cadeau">Cadeau</label>
+                                <input type="text" id="legende-cadeau" maxlength="80" placeholder="Galaxie 🌌">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="legende-message">Message de remerciement</label>
+                            <textarea id="legende-message" maxlength="300" rows="2" placeholder="Merci pour la Galaxie, légende absolue !"></textarea>
+                        </div>
+                        <div class="form-group petit-champ">
+                            <label for="legende-date">Date (optionnel)</label>
+                            <input type="date" id="legende-date">
+                        </div>
+                        <div class="boutons">
+                            <button type="submit" id="btn-legende">Ajouter</button>
+                            <button type="button" class="secondaire" id="btn-legende-annuler" hidden>Annuler</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="admin-box">
+                    <h2>Le mur <a class="lien-discret" href="legendes.html" target="_blank">voir ↗</a></h2>
+                    <p class="note gauche">Utilise ▲ ▼ pour changer l'ordre (le n°1 est en haut du mur).</p>
+                    <div class="liste-admin" id="liste-legendes"></div>
+                </div>
+            </section>
 
-        async function sauvegarderStats() {
-            const followers = document.getElementById("followers").value;
-            const likes = document.getElementById("likes").value;
-            const domaine = document.getElementById("domaine").value;
+            <!-- ========== PLANNING ========== -->
+            <section class="panneau" id="panneau-planning" hidden>
+                <div class="admin-box">
+                    <h2 id="titre-form-live">Programmer un live</h2>
+                    <form id="form-live">
+                        <input type="hidden" id="live-id">
+                        <div class="form-group">
+                            <label for="live-titre">Titre *</label>
+                            <input type="text" id="live-titre" maxlength="100" required placeholder="Live Fortnite avec la commu 🔥">
+                        </div>
+                        <div class="grille-2">
+                            <div class="form-group">
+                                <label for="live-debut">Date et heure (heure de Paris) *</label>
+                                <input type="datetime-local" id="live-debut" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="live-plateforme">Plateforme</label>
+                                <select id="live-plateforme">
+                                    <option value="TikTok">TikTok</option>
+                                    <option value="YouTube">YouTube</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="boutons">
+                            <button type="submit" id="btn-live">Ajouter au planning</button>
+                            <button type="button" class="secondaire" id="btn-live-annuler" hidden>Annuler</button>
+                        </div>
+                    </form>
+                    <p class="note">Les lives passés disparaissent tout seuls du site 3 h après leur début.</p>
+                </div>
+                <div class="admin-box">
+                    <h2>Lives à venir <a class="lien-discret" href="planning.html" target="_blank">voir ↗</a></h2>
+                    <div class="liste-admin" id="liste-lives"></div>
+                </div>
+            </section>
 
-            try {
-                const res = await fetch('/api/stats', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ followers, likes, domaine, password: motDePasseSaisi })
-                });
+            <!-- ========== CLIPS ========== -->
+            <section class="panneau" id="panneau-clips" hidden>
+                <div class="admin-box">
+                    <h2 id="titre-form-clip">Ajouter un clip</h2>
+                    <form id="form-clip">
+                        <input type="hidden" id="clip-id">
+                        <div class="form-group">
+                            <label for="clip-titre">Titre *</label>
+                            <input type="text" id="clip-titre" maxlength="100" required placeholder="Top 1 en solo à 12 kills">
+                        </div>
+                        <div class="form-group">
+                            <label for="clip-lien">Lien YouTube * (vidéo, youtu.be ou Short)</label>
+                            <input type="text" id="clip-lien" maxlength="300" required placeholder="https://youtu.be/...">
+                        </div>
+                        <div class="boutons">
+                            <button type="submit" id="btn-clip">Ajouter</button>
+                            <button type="button" class="secondaire" id="btn-clip-annuler" hidden>Annuler</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="admin-box">
+                    <h2>Tes clips <a class="lien-discret" href="clips.html" target="_blank">voir ↗</a></h2>
+                    <div class="liste-admin" id="liste-clips"></div>
+                </div>
+            </section>
 
-                if (res.status === 401) {
-                    alert("Mot de passe incorrect ❌");
-                    document.getElementById("login-screen").style.display = "flex";
-                    document.getElementById("admin-content").style.display = "none";
-                    return;
-                }
+            <!-- ========== OVERLAYS ========== -->
+            <section class="panneau" id="panneau-overlays" hidden>
+                <div class="admin-box">
+                    <h2>Adresses à mettre dans OBS</h2>
+                    <p class="note gauche">Dans OBS : <b>+</b> → <b>Navigateur</b> → colle l'adresse → largeur <b>1920</b>, hauteur <b>1080</b>.</p>
+                    <div class="urls" id="urls-overlay"></div>
+                </div>
 
-                if (!res.ok) throw new Error("Erreur serveur");
+                <form id="form-overlay">
+                    <div class="admin-box">
+                        <h2>Barre « objectif abonnés »</h2>
+                        <div class="grille-2">
+                            <div class="form-group">
+                                <label for="ov-obj-titre">Titre</label>
+                                <input type="text" id="ov-obj-titre" maxlength="60">
+                            </div>
+                            <div class="form-group">
+                                <label for="ov-obj-cible">Objectif (nombre d'abonnés)</label>
+                                <input type="number" id="ov-obj-cible" min="1" step="1" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="ov-obj-message">Message quand l'objectif est atteint</label>
+                            <input type="text" id="ov-obj-message" maxlength="120">
+                        </div>
+                        <p class="note gauche">La barre se remplit avec ton nombre d'abonnés de l'onglet Stats.</p>
+                    </div>
 
-                alert("Statistiques mises à jour !");
-            } catch (err) {
-                alert("Erreur lors de l'enregistrement. Vérifiez votre connexion.");
-            }
-        }
-    </script>
+                    <div class="admin-box">
+                        <h2>Écrans de live</h2>
+                        <h3>🟢 Début</h3>
+                        <div class="grille-2">
+                            <div class="form-group"><label for="ov-debut-titre">Titre</label><input type="text" id="ov-debut-titre" maxlength="80"></div>
+                            <div class="form-group"><label for="ov-debut-sous">Sous-titre</label><input type="text" id="ov-debut-sous" maxlength="160"></div>
+                        </div>
+                        <h3>⏸️ Pause</h3>
+                        <div class="grille-2">
+                            <div class="form-group"><label for="ov-pause-titre">Titre</label><input type="text" id="ov-pause-titre" maxlength="80"></div>
+                            <div class="form-group"><label for="ov-pause-sous">Sous-titre</label><input type="text" id="ov-pause-sous" maxlength="160"></div>
+                        </div>
+                        <h3>🔴 Fin</h3>
+                        <div class="grille-2">
+                            <div class="form-group"><label for="ov-fin-titre">Titre</label><input type="text" id="ov-fin-titre" maxlength="80"></div>
+                            <div class="form-group"><label for="ov-fin-sous">Sous-titre</label><input type="text" id="ov-fin-sous" maxlength="160"></div>
+                        </div>
+                        <button type="submit">Enregistrer les overlays</button>
+                    </div>
+                </form>
+
+                <div class="admin-box">
+                    <h2>Compte à rebours de l'écran « Début »</h2>
+                    <div class="compte-ligne">
+                        <div class="form-group">
+                            <label for="ov-minutes">Durée (minutes)</label>
+                            <input type="number" id="ov-minutes" min="1" max="180" value="5">
+                        </div>
+                        <button type="button" id="btn-lancer-compte">▶️ Lancer</button>
+                        <button type="button" class="secondaire" id="btn-stop-compte">⏹️ Arrêter</button>
+                    </div>
+                    <p class="note gauche" id="etat-compte" style="margin-top:0.9rem"></p>
+                </div>
+            </section>
+
+            <!-- ========== KIT MÉDIA ========== -->
+            <section class="panneau" id="panneau-kit" hidden>
+                <form id="form-kit">
+                    <div class="admin-box">
+                        <h2>Kit média <a class="lien-discret" href="kit-media.html" target="_blank">voir ↗</a></h2>
+                        <div class="form-group">
+                            <label for="kit-accroche">Accroche (présentation en 1–2 phrases)</label>
+                            <textarea id="kit-accroche" maxlength="400" rows="2"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="kit-contenu">Mon contenu</label>
+                            <textarea id="kit-contenu" maxlength="600" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="kit-audience">Ma communauté</label>
+                            <textarea id="kit-audience" maxlength="600" rows="3"></textarea>
+                        </div>
+                        <p class="note gauche">Les chiffres (abonnés, j'aime, thème) viennent automatiquement de l'onglet Stats.</p>
+                    </div>
+                    <div class="admin-box">
+                        <h2>Offres de partenariat</h2>
+                        <div id="kit-offres"></div>
+                        <button type="button" class="secondaire petit" id="btn-ajout-offre">＋ Ajouter une offre</button>
+                        <div class="form-group" style="margin-top:1rem">
+                            <label for="kit-tarifs">Ligne sur les tarifs</label>
+                            <input type="text" id="kit-tarifs" maxlength="200">
+                        </div>
+                        <button type="submit">Enregistrer le kit média</button>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="js/admin.js"></script>
 </body>
 </html>
