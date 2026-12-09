@@ -84,7 +84,7 @@ button.danger:hover { background: #3a121a; }
 }
 .logo { font-weight: 800; font-size: 1.1rem; }
 .logo span { color: var(--rose); }
-.actions-haut { display: flex; align-items: center; gap: 0.9rem; }
+.actions-haut { display: flex; align-items: center; gap: 0.9rem; white-space: nowrap; }
 
 .onglets {
     display: flex;
@@ -190,11 +190,13 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
     border-radius: 10px;
     font-size: 0.9rem;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-    transition: transform 0.25s ease;
+    transition: transform 0.25s ease, opacity 0.25s ease, visibility 0.25s;
     z-index: 10;
     max-width: calc(100vw - 2rem);
+    opacity: 0;
+    visibility: hidden;
 }
-.toast.visible { transform: translate(-50%, 0); }
+.toast.visible { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 .toast.ok { border-color: rgba(0, 242, 254, 0.5); }
 .toast.ko { border-color: rgba(254, 44, 85, 0.7); }
 
