@@ -6,7 +6,7 @@ const { lireNombre, texte, entier, idYoutube, fusionner, ErreurValidation } = re
 const { LimiteDebit } = require('./limite');
 
 const DOSSIER_PUBLIC = path.join(__dirname, '..', 'public');
-const PLATEFORMES = ['TikTok', 'YouTube'];
+const PLATEFORMES = ['TikTok', 'YouTube', 'TikTok et YouTube'];
 // Un live reste affiché 3 h après son heure de début (il est peut-être encore en cours).
 const DUREE_AFFICHAGE_LIVE = '3 hours';
 
@@ -359,7 +359,7 @@ function creerApp({
         const debut = new Date(debutTexte);
         if (Number.isNaN(debut.getTime())) throw new ErreurValidation('Date et heure invalides.');
         const plateforme = texte(body.plateforme, { nom: 'Plateforme', max: 20 }) || 'TikTok';
-        if (!PLATEFORMES.includes(plateforme)) throw new ErreurValidation('Plateforme inconnue (TikTok ou YouTube).');
+        if (!PLATEFORMES.includes(plateforme)) throw new ErreurValidation('Plateforme inconnue (TikTok, YouTube ou TikTok et YouTube).');
         return { titre, debut: debut.toISOString(), plateforme };
     }
 

@@ -48,6 +48,12 @@
         YouTube: 'https://www.youtube.com/@titidu-ix7yf/live',
     };
 
+    // Plateformes d'un live : « TikTok et YouTube » = live sur les deux en même temps.
+    function plateformesLive(plateforme) {
+        if (plateforme === 'TikTok et YouTube') return ['TikTok', 'YouTube'];
+        return LIENS_LIVE[plateforme] ? [plateforme] : ['TikTok'];
+    }
+
     // Un live est "en cours" pendant 3 h après son heure de début.
     const DUREE_LIVE_MS = 3 * 60 * 60 * 1000;
     function enCours(live, maintenant = Date.now()) {
@@ -55,5 +61,5 @@
         return maintenant >= debut && maintenant < debut + DUREE_LIVE_MS;
     }
 
-    window.Titi = { el, api, dateLive, decomposer, LIENS_LIVE, enCours, FUSEAU };
+    window.Titi = { el, api, dateLive, decomposer, LIENS_LIVE, plateformesLive, enCours, FUSEAU };
 })();
