@@ -37,6 +37,24 @@
         .legende .cadeau { color: var(--tiktok-cyan); font-weight: 600; font-size: 0.9rem; margin-top: 0.15rem; }
         .legende .message { color: #c7c7cc; font-size: 0.92rem; margin-top: 0.55rem; line-height: 1.45; word-wrap: break-word; }
         .legende .date { color: var(--muted-2); font-size: 0.78rem; margin-top: 0.5rem; }
+        .legende .ligne-cadeau { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin-top: 0.15rem; }
+        .legende .ligne-cadeau .cadeau { margin-top: 0; }
+        .legende .diamants { color: #e5e5ea; font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .legende .badge-live {
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 0.45rem;
+            padding: 0.1rem 0.45rem;
+            border-radius: 999px;
+            border: 1px solid rgba(254, 44, 85, 0.45);
+            color: #ff7a93;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            position: relative;
+            top: -1px;
+        }
         .etoiles {
             position: absolute;
             right: -10px;
@@ -77,16 +95,26 @@
                 liste.replaceChildren(el('div', { class: 'vide', text: 'Le mur attend sa première légende… ce sera peut-être toi 👀' }));
                 return;
             }
+            const nf = new Intl.NumberFormat('fr-FR');
             liste.replaceChildren(...legendes.map((l, i) => {
                 const date = l.date_don
                     ? new Date(`${l.date_don}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+                    : null;
+                const diamants = Number.isInteger(l.total_diamants) && l.total_diamants > 0
+                    ? el('span', { class: 'diamants', title: 'Total de diamants offerts pendant les lives', text: `💎 ${nf.format(l.total_diamants)}` })
                     : null;
                 return el('div', { class: `carte legende${i < 3 ? ' top' : ''}` },
                     el('div', { class: 'etoiles', 'aria-hidden': 'true', text: '✦' }),
                     el('div', { class: 'rang', text: i + 1 }),
                     el('div', { class: 'infos' },
-                        el('div', { class: 'pseudo', text: l.pseudo }),
-                        l.cadeau ? el('div', { class: 'cadeau', text: `🎁 ${l.cadeau}` }) : null,
+                        el('div', { class: 'pseudo' },
+                            l.pseudo,
+                            l.source === 'auto' ? el('span', { class: 'badge-live', title: 'Ajouté automatiquement pendant un live', text: 'Live' }) : null),
+                        (l.cadeau || diamants)
+                            ? el('div', { class: 'ligne-cadeau' },
+                                l.cadeau ? el('div', { class: 'cadeau', text: `🎁 ${l.cadeau}` }) : null,
+                                diamants)
+                            : null,
                         l.message ? el('div', { class: 'message', text: l.message }) : null,
                         date ? el('div', { class: 'date', text: date }) : null,
                     ),

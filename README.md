@@ -71,7 +71,41 @@ Les changements sont sur la branche **`ccr-099a1ac2-15njha`**. Ton site en ligne
 | `DATABASE_URL` | oui (déjà là) | La base PostgreSQL de Render. |
 | `ADMIN_PASSWORD` | **oui** | Le mot de passe de l'admin. Sans lui, l'admin est désactivé. |
 | `ADMIN_SECRET` | non | Une longue phrase au hasard pour signer les sessions. Si tu ne la mets pas, elle est tirée du mot de passe (changer le mot de passe déconnecte alors tout le monde, ce qui est très bien). |
+| `LIAISON_SECRET` | non | Le secret partagé avec les alertes cadeaux de ton PC, pour remplir le mur des légendes tout seul pendant les lives (voir « Relier tes outils »). Sans lui, la liaison est simplement coupée. |
 | `PGSSL` | non | Seulement en local : `false` pour une base sans SSL. Ne la mets **pas** sur Render. |
+
+## Relier tes outils : le mur des légendes se remplit tout seul
+
+Pendant tes lives, les **alertes cadeaux** (le programme qui tourne sur ton PC Debian) envoient au site chaque gros cadeau (par défaut à partir de 1000 diamants, une Galaxie par exemple). Le donateur apparaît alors tout seul sur le mur des légendes 🌹.
+
+### Mise en place (une seule fois)
+
+1. Invente un secret : une longue phrase au hasard, par exemple en tapant `openssl rand -hex 24` dans un terminal.
+2. **Sur Render** : ton service → **Environment** → ajoute `LIAISON_SECRET` avec ce secret → **Save** (Render redémarre le site).
+3. **Sur ton PC**, dans le `config.json` des alertes cadeaux, section `liaisons.site` : mets l'adresse du site (`https://reseaux-titidu25050.onrender.com`), **le même secret**, et `"actif": true`.
+4. Dans l'admin, onglet **🌹 Légendes**, l'interrupteur **« Ajout automatique pendant les lives »** doit être allumé (il l'est par défaut). S'il manque le secret sur Render, l'admin te le dit juste en dessous.
+
+### Comment se comportent les cartes
+
+- **Une seule carte par donateur**, reconnue grâce à son pseudo TikTok. S'il refait un gros cadeau, sa carte est mise à jour au lieu d'en créer une nouvelle : son **total de diamants 💎 s'additionne**, son cadeau affiché devient **son plus gros cadeau**, et la date devient celle du dernier.
+- Les cartes créées pendant un live ont un petit badge **LIVE** sur le mur (et **AUTO** dans l'admin). Elles arrivent **en bas du mur** : tu peux les remonter avec ▲ ▼, les modifier (ajouter un message de remerciement par exemple) ou les supprimer comme les autres.
+- **Si tu supprimes une carte automatique**, la personne **reviendra toute seule** à sa prochaine grosse alerte, avec un total qui repart de zéro. C'est voulu : pour qu'elle ne revienne pas, coupe l'interrupteur ou monte le seuil dans `config.json`.
+- **Les cartes que tu as écrites à la main ne changent jamais de texte.** Si un donateur a le même nom qu'une de tes cartes (par exemple **Jean-Guy**, en ignorant les majuscules), le site relie les deux : seul son total de diamants s'ajoute. Son pseudo, son cadeau, ton message et ta date restent tels quels.
+- La même alerte envoyée deux fois (par exemple si le PC a réessayé pendant que Render se réveillait) n'est comptée **qu'une fois**.
+- Interrupteur coupé dans l'admin : les alertes cadeaux ne touchent plus du tout au mur. Les autres liaisons (annonce sur Discord, récap de fin de live) continuent de fonctionner, elles passent par le bot et pas par le site.
+
+![Le mur avec des cartes ajoutées pendant un live](captures/legendes-auto.png)
+
+### Pour les curieux : ce que reçoit le site
+
+`POST /api/legendes/auto` avec l'en-tête `Authorization: Bearer <LIAISON_SECRET>` et un corps JSON du type :
+
+```json
+{ "eventId": "identifiant unique de l'alerte", "pseudo": "jeanguy", "nomAffiche": "Jean-Guy",
+  "cadeau": "Galaxy", "nombre": 2, "diamants": 2000, "date": "2026-12-09T20:30:00Z" }
+```
+
+Réponses : `200 {"ok":true,"action":"ajoute"|"mis_a_jour"|"deja_recu"}`, `401` (mauvais secret), `400` (corps invalide), `429` (trop d'envois : 120 par minute, ou 10 faux secrets en 15 min), `503` (secret pas réglé sur Render, ou interrupteur coupé).
 
 ## Lancer en local (sur ton PC)
 
@@ -99,6 +133,7 @@ server.js          démarrage (migration de la base puis serveur)
 src/app.js         toutes les routes de l'API
 src/db.js          connexion PostgreSQL, création des tables, textes par défaut
 src/auth.js        mot de passe, sessions, limite d'essais
+src/limite.js      limite de débit (liaison avec les alertes cadeaux)
 src/outils.js      petites fonctions (lecture des nombres, liens YouTube…)
 public/            tout ce qui est visible sur le site (pages, css, js, overlays)
 test/              tests automatiques

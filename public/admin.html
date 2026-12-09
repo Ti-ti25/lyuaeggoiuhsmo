@@ -91,6 +91,16 @@
 
             <!-- ========== LÉGENDES ========== -->
             <section class="panneau" id="panneau-legendes" hidden>
+                <div class="admin-box auto-legendes">
+                    <div class="texte-auto">
+                        <div class="titre-auto"><label for="legendes-auto">⚡ Ajout automatique pendant les lives</label></div>
+                        <div class="etat-auto" id="legendes-auto-etat">Les gros cadeaux reçus en live ajoutent le donateur sur le mur tout seul (une carte par personne).</div>
+                    </div>
+                    <span class="interrupteur">
+                        <input type="checkbox" id="legendes-auto" role="switch" aria-describedby="legendes-auto-etat">
+                        <span class="piste" aria-hidden="true"></span>
+                    </span>
+                </div>
                 <div class="admin-box">
                     <h2 id="titre-form-legende">Ajouter une légende</h2>
                     <form id="form-legende">

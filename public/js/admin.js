@@ -157,6 +157,7 @@
         chargerStats();
         chargerHistorique();
         chargerLegendes();
+        chargerAutoLegendes();
         chargerLives();
         chargerClips();
         chargerOverlay();
@@ -417,24 +418,72 @@
             conteneur.replaceChildren(el('div', { class: 'vide-admin', text: 'Aucune légende pour l’instant.' }));
             return;
         }
-        conteneur.replaceChildren(...legendes.map((l, i) => el('div', { class: 'element' },
-            el('div', { class: 'infos' },
-                el('div', { class: 'principal', text: `${i + 1}. ${l.pseudo}` }),
-                el('div', { class: 'secondaire-txt', text: [l.cadeau, l.message].filter(Boolean).join(' · ') || '—' })),
-            el('div', { class: 'outils' },
-                ...boutonsOrdre(legendes, i, '/api/legendes/ordre', chargerLegendes),
-                el('button', {
-                    type: 'button', class: 'secondaire', text: 'Modifier',
-                    onclick: () => {
-                        $('legende-pseudo').value = l.pseudo;
-                        $('legende-cadeau').value = l.cadeau || '';
-                        $('legende-message').value = l.message || '';
-                        $('legende-date').value = l.date_don || '';
-                        formLegende.modifier(l.id);
-                    },
-                }),
-                boutonSupprimer(`Supprimer ${l.pseudo} du mur ?`, `/api/legendes/${l.id}`, chargerLegendes)))));
+        conteneur.replaceChildren(...legendes.map((l, i) => {
+            const details = [
+                l.cadeau,
+                Number.isInteger(l.total_diamants) && l.total_diamants > 0 ? `💎 ${nf.format(l.total_diamants)}` : null,
+                l.tiktok_id ? `@${l.tiktok_id}` : null,
+                l.message,
+            ].filter(Boolean).join(' · ') || '—';
+            const question = l.source === 'auto'
+                ? `Supprimer ${l.pseudo} du mur ? (S'il refait un gros cadeau en live, il reviendra tout seul.)`
+                : `Supprimer ${l.pseudo} du mur ?`;
+            return el('div', { class: 'element' },
+                el('div', { class: 'infos' },
+                    el('div', { class: 'principal' },
+                        `${i + 1}. ${l.pseudo}`,
+                        l.source === 'auto' ? el('span', { class: 'badge-auto', title: 'Ajouté automatiquement pendant un live', text: 'auto' }) : null),
+                    el('div', { class: 'secondaire-txt', text: details })),
+                el('div', { class: 'outils' },
+                    ...boutonsOrdre(legendes, i, '/api/legendes/ordre', chargerLegendes),
+                    el('button', {
+                        type: 'button', class: 'secondaire', text: 'Modifier',
+                        onclick: () => {
+                            $('legende-pseudo').value = l.pseudo;
+                            $('legende-cadeau').value = l.cadeau || '';
+                            $('legende-message').value = l.message || '';
+                            $('legende-date').value = l.date_don || '';
+                            formLegende.modifier(l.id);
+                        },
+                    }),
+                    boutonSupprimer(question, `/api/legendes/${l.id}`, chargerLegendes)));
+        }));
     }
+
+    // ---------- Ajout automatique au mur (liaison avec les alertes cadeaux) ----------
+    function afficherEtatAuto({ actif, secretConfigure }) {
+        $('legendes-auto').checked = !!actif;
+        const etat = $('legendes-auto-etat');
+        if (!secretConfigure) {
+            etat.textContent = 'Pas encore relié : ajoute la variable LIAISON_SECRET sur Render (voir le README), puis le même secret dans les alertes cadeaux.';
+            etat.className = 'etat-auto alerte';
+        } else if (actif) {
+            etat.textContent = 'Activé : les gros cadeaux reçus en live ajoutent le donateur sur le mur tout seul (une carte par personne, son total de diamants s’additionne).';
+            etat.className = 'etat-auto';
+        } else {
+            etat.textContent = 'Désactivé : les alertes cadeaux ne touchent plus au mur.';
+            etat.className = 'etat-auto';
+        }
+    }
+
+    async function chargerAutoLegendes() {
+        try { afficherEtatAuto(await api('GET', '/api/reglages/legendes-auto')); } catch { /* jeton expiré : géré ailleurs */ }
+    }
+
+    $('legendes-auto').addEventListener('change', async (e) => {
+        const caseAuto = e.target;
+        const voulu = caseAuto.checked;
+        caseAuto.disabled = true;
+        try {
+            afficherEtatAuto(await api('PUT', '/api/reglages/legendes-auto', { actif: voulu }));
+            toast(voulu ? 'Ajout automatique activé ⚡' : 'Ajout automatique désactivé');
+        } catch (err) {
+            caseAuto.checked = !voulu;
+            if (err.statut !== 401) toast(err.message, false);
+        } finally {
+            caseAuto.disabled = false;
+        }
+    });
 
     // ---------- Planning ----------
     const formLive = gererFormulaire({
