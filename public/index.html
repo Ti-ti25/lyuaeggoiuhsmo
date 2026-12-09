@@ -232,6 +232,38 @@
             animation: clignote 1.2s infinite;
         }
         @keyframes clignote { 50% { opacity: 0.25; } }
+
+        /* Téléphone : tout doit tenir sur un écran, sans défiler */
+        @media (max-width: 600px) {
+            body { padding: 0.7rem 0.8rem 0.4rem; }
+            .avatar-container { width: 72px; height: 72px; margin-bottom: 0.5rem; }
+            h1 { font-size: 1.35rem; margin-bottom: 0.1rem; }
+            .username-container { margin-bottom: 0.55rem; }
+            .username { font-size: 0.85rem; padding: 2px 6px; }
+            .stats-box { padding: 0.6rem; margin-bottom: 0.7rem; border-radius: 12px; }
+            .stat-value { font-size: 1.05rem; }
+            .stat-label { font-size: 0.7rem; margin-top: 0.1rem; }
+
+            .live-box { margin: 0 0 0.7rem 0; padding: 0.6rem 0.8rem; border-radius: 12px; }
+            .live-box .live-label { font-size: 0.65rem; }
+            .live-box .live-titre { font-size: 0.92rem; margin: 0.15rem 0 0.05rem 0; }
+            .live-box .live-date { font-size: 0.75rem; }
+            .compte-a-rebours { gap: 0.35rem; margin-top: 0.45rem; }
+            .compte-a-rebours div { padding: 0.25rem 0; border-radius: 8px; }
+            .compte-a-rebours b { display: inline; font-size: 0.95rem; }
+            .compte-a-rebours span { font-size: 0.6rem; margin-left: 0.2rem; }
+
+            .links-container { gap: 0.5rem; }
+            .links-container .tiktok-link {
+                padding: 0.55rem 0.4rem;
+                min-height: 3.2rem;
+                font-size: 0.8rem;
+                line-height: 1.2;
+                border-radius: 10px;
+                gap: 0.35rem;
+            }
+            footer { padding-top: 0.5rem; font-size: 0.65rem; }
+        }
     </style>
 </head>
 <body>
@@ -364,6 +396,9 @@
                 document.getElementById('cr-h').textContent = t.h;
                 document.getElementById('cr-m').textContent = t.m;
                 document.getElementById('cr-s').textContent = t.s;
+                // Singulier / pluriel : "1 jour", "2 jours"
+                document.getElementById('cr-j').nextElementSibling.textContent = t.j > 1 ? 'jours' : 'jour';
+                document.getElementById('cr-h').nextElementSibling.textContent = t.h > 1 ? 'heures' : 'heure';
             }
             maj();
             setInterval(maj, 1000);
