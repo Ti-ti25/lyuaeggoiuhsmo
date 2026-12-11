@@ -11,7 +11,7 @@
     "start": "node server.js",
     "test": "node --test --test-concurrency=1 test/*.test.js"
   },
-  "author": "Tristan",
+  "author": "Titidu2505",
   "license": "ISC",
   "engines": {
     "node": ">=18"
